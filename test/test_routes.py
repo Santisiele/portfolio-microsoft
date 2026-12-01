@@ -583,6 +583,15 @@ def test_guarantees_button_counts_the_expired_ones(client, monkeypatch):
     assert "Ver vencidas (1)" in html
 
 
+def test_guarantees_button_counts_the_ones_with_guarantee(client, monkeypatch):
+    import routes.guarantees as rg
+    monkeypatch.setattr(rg, "build_guarantees", _guarantees)
+    _login(client)
+    html = client.get("/fianzas").get_data(as_text=True)
+    assert "Ver con fianza (3)" in html
+    assert 'id="ver-con-fianza"' in html
+
+
 def test_guarantees_table_is_sortable(client, monkeypatch):
     import routes.guarantees as rg
     monkeypatch.setattr(rg, "build_guarantees", _guarantees)

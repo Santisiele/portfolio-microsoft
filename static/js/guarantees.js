@@ -10,6 +10,7 @@
     montoMin: document.getElementById("f-monto-min"),
     montoMax: document.getElementById("f-monto-max"),
     vencidas: document.getElementById("ver-vencidas"),
+    conFianza: document.getElementById("ver-con-fianza"),
     reset: document.getElementById("reset-filters"),
     count: document.getElementById("count"),
   };
@@ -57,6 +58,14 @@
     });
 
     if (els.count) els.count.textContent = visibles;
+    paintConFianza();
+  }
+
+  function paintConFianza() {
+    const activo = els.fianza.value === "1";
+    els.conFianza.classList.toggle("btn-primary", activo);
+    els.conFianza.classList.toggle("btn-outline-primary", !activo);
+    els.conFianza.setAttribute("aria-pressed", activo ? "true" : "false");
   }
 
   function paintVencidas() {
@@ -82,6 +91,10 @@
   [els.vencFrom, els.vencTo, els.montoMin, els.montoMax].forEach(function (el) {
     el.addEventListener("change", apply);
     el.addEventListener("input", apply);
+  });
+  els.conFianza.addEventListener("click", function () {
+    els.fianza.value = els.fianza.value === "1" ? "" : "1";
+    apply();
   });
   els.vencidas.addEventListener("click", function () {
     soloVencidas = !soloVencidas;

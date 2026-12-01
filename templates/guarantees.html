@@ -20,12 +20,17 @@
           </div>
 
           <div>
-            <label class="form-label small text-muted mb-1" for="f-fianza">Fianza</label>
-            <select id="f-fianza" class="form-select form-select-sm" style="width: 10rem;">
-              <option value="">Todas</option>
-              <option value="1">Con fianza</option>
-              <option value="0">Sin fianza</option>
-            </select>
+            <label class="form-label small text-muted mb-1 d-block">Fianza</label>
+            <div class="d-flex flex-wrap align-items-center gap-1">
+              <select id="f-fianza" class="form-select form-select-sm" style="width: 10rem;">
+                <option value="">Todas</option>
+                <option value="1">Con fianza</option>
+                <option value="0">Sin fianza</option>
+              </select>
+              <button id="ver-con-fianza" type="button" class="btn btn-outline-primary btn-sm ms-1 text-nowrap">
+                <i class="bi bi-shield-check me-1"></i>Ver con fianza ({{ data.count }})
+              </button>
+            </div>
           </div>
 
           <div>
