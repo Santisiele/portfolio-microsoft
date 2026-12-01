@@ -10,6 +10,11 @@ AMOUNT_COLUMN = "Monto"
 PORTFOLIO_COLUMN = "Cartera"
 CLIENT_COLUMN = "Cliente"
 PORTFOLIO_AMOUNT_COLUMN = "Importe"
+LEVEL_KEY = "nivel"
+LEVEL_OVER = "rojo"
+LEVEL_CLOSE = "amarillo"
+LEVEL_OK = "verde"
+CLOSE_RATIO = 0.8
 ORDER_KEY = "fianza_orden"
 EXPIRED_KEY = "vencida"
 COMPANY_INDEX = 0
@@ -97,10 +102,22 @@ def portfolio_by_client(rows):
     return totals
 
 
+def usage_level(amount, portfolio):
+    if not amount or portfolio is None:
+        return ""
+    ratio = portfolio / amount
+    if ratio > 1:
+        return LEVEL_OVER
+    if ratio >= CLOSE_RATIO:
+        return LEVEL_CLOSE
+    return LEVEL_OK
+
+
 def put_portfolio_amounts(rows, totals):
     for row in rows:
         client = totals.get(normalize_name(row[COMPANY_COLUMN]))
         row[PORTFOLIO_COLUMN] = client["total"] if client else None
+        row[LEVEL_KEY] = usage_level(row[AMOUNT_COLUMN], row[PORTFOLIO_COLUMN])
     return rows
 
 

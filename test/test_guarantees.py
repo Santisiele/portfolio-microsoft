@@ -2,7 +2,7 @@ from datetime import date
 
 from domain.guarantees import (build_guarantee_rows, clients_without_file, expired_count, guarantee_date,
                                guarantees_count, has_guarantee, is_expired, iso_date, portfolio_by_client,
-                               put_portfolio_amounts)
+                               put_portfolio_amounts, usage_level)
 
 HEADER = ["EMPRESA"] + [""] * 19 + ["FIANZA"] + [""] * 12 + ["MONTO FIANZA"]
 TODAY = date(2026, 12, 1)
@@ -108,3 +108,28 @@ def test_lists_the_clients_with_checks_and_no_file():
     missing = clients_without_file(_rows(), totals)
     assert [client["Cliente"] for client in missing] == ["REYLAT SOCIEDAD ANONIMA"]
     assert missing[0]["total"] == 2000.0
+
+
+def test_the_portfolio_over_the_guarantee_is_red():
+    assert usage_level(100.0, 101.0) == "rojo"
+
+
+def test_the_portfolio_near_the_guarantee_is_yellow():
+    assert usage_level(100.0, 80.0) == "amarillo"
+    assert usage_level(100.0, 100.0) == "amarillo"
+
+
+def test_the_portfolio_far_from_the_guarantee_is_green():
+    assert usage_level(100.0, 79.99) == "verde"
+    assert usage_level(100.0, 0.0) == "verde"
+
+
+def test_without_amount_or_portfolio_there_is_no_colour():
+    assert usage_level(None, 500.0) == ""
+    assert usage_level(0.0, 500.0) == ""
+    assert usage_level(100.0, None) == ""
+
+
+def test_the_colour_travels_with_the_row():
+    rows = put_portfolio_amounts(_rows(), portfolio_by_client(PORTFOLIO))
+    assert [row["nivel"] for row in rows] == ["", "", "verde", ""]
