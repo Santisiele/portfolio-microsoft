@@ -514,3 +514,97 @@ def test_portfolio_loads_the_chart_library(client, monkeypatch):
     _login(client)
     html = client.get("/portfolio/table").get_data(as_text=True)
     assert "chart.umd.min.js" in html
+
+
+def _guarantees():
+    return {
+        "rows": [
+            {"Empresa": "Andes Energy SA", "Fianza": "17/11/2030", "fianza_orden": "2030-11-17",
+             "vencida": False, "Monto": None},
+            {"Empresa": "Crescini Food SRL", "Fianza": "03/01/2031", "fianza_orden": "2031-01-03",
+             "vencida": False, "Monto": 50000000.0},
+            {"Empresa": "EL ARRAYAN SA", "Fianza": "03/08/2026", "fianza_orden": "2026-08-03",
+             "vencida": True, "Monto": 300000000.0},
+            {"Empresa": "BRONX BOXING SAS", "Fianza": "", "fianza_orden": "",
+             "vencida": False, "Monto": None},
+        ],
+        "count": 3,
+        "expired": 1,
+    }
+
+
+def test_guarantees_redirects_without_login(client):
+    assert client.get("/fianzas").status_code == 302
+
+
+def test_guarantees_shows_companies_dates_and_amounts(client, monkeypatch):
+    import routes.guarantees as rg
+    monkeypatch.setattr(rg, "build_guarantees", _guarantees)
+    _login(client)
+    html = client.get("/fianzas").get_data(as_text=True)
+    assert "Andes Energy SA" in html
+    assert "17/11/2030" in html
+    assert "$50.000.000,00" in html
+
+
+def test_guarantees_says_when_there_is_no_amount(client, monkeypatch):
+    import routes.guarantees as rg
+    monkeypatch.setattr(rg, "build_guarantees", _guarantees)
+    _login(client)
+    html = client.get("/fianzas").get_data(as_text=True)
+    assert html.count("Sin monto") == 1
+
+
+def test_guarantees_paints_the_expired_rows_in_red(client, monkeypatch):
+    import routes.guarantees as rg
+    monkeypatch.setattr(rg, "build_guarantees", _guarantees)
+    _login(client)
+    html = client.get("/fianzas").get_data(as_text=True)
+    assert html.count('class="table-danger"') == 1
+    assert 'data-vencida="1"' in html
+
+
+def test_guarantees_has_the_filters_and_the_reset_button(client, monkeypatch):
+    import routes.guarantees as rg
+    monkeypatch.setattr(rg, "build_guarantees", _guarantees)
+    _login(client)
+    html = client.get("/fianzas").get_data(as_text=True)
+    for control in ("f-empresa", "f-fianza", "f-venc-from", "f-venc-to",
+                    "f-monto-min", "f-monto-max", "reset-filters"):
+        assert 'id="' + control + '"' in html
+    assert "guarantees.js" in html
+
+
+def test_guarantees_button_counts_the_expired_ones(client, monkeypatch):
+    import routes.guarantees as rg
+    monkeypatch.setattr(rg, "build_guarantees", _guarantees)
+    _login(client)
+    html = client.get("/fianzas").get_data(as_text=True)
+    assert "Ver vencidas (1)" in html
+
+
+def test_guarantees_button_counts_the_ones_with_guarantee(client, monkeypatch):
+    import routes.guarantees as rg
+    monkeypatch.setattr(rg, "build_guarantees", _guarantees)
+    _login(client)
+    html = client.get("/fianzas").get_data(as_text=True)
+    assert "Ver con fianza (3)" in html
+    assert 'id="ver-con-fianza"' in html
+
+
+def test_guarantees_table_is_sortable(client, monkeypatch):
+    import routes.guarantees as rg
+    monkeypatch.setattr(rg, "build_guarantees", _guarantees)
+    _login(client)
+    html = client.get("/fianzas").get_data(as_text=True)
+    assert html.count("sortable") == 3
+    assert 'data-sort="2030-11-17"' in html
+    assert "sortTable.js" in html
+
+
+def test_guarantees_without_sheet_shows_no_results(client, monkeypatch):
+    import routes.guarantees as rg
+    monkeypatch.setattr(rg, "build_guarantees", dict)
+    _login(client)
+    html = client.get("/fianzas").get_data(as_text=True)
+    assert "Sin resultados" in html
