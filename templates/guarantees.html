@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Fianzas{% endblock %}
+{% block main_class %}container-fluid px-4 py-4{% endblock %}
+{% block content %}
+
+  <div class="d-flex flex-wrap align-items-end gap-3 mb-3">
+    <h1 class="h3 mb-0 me-auto">Fianzas</h1>
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('main.index') }}">← Volver</a>
+  </div>
+
+  {% if data.rows %}
+    <div class="card shadow-sm">
+      <div class="card-header d-flex align-items-center gap-2">
+        <span class="fw-semibold">Fianzas por empresa</span>
+        <span class="text-muted small">({{ data.count }} de {{ data.rows|length }} con fianza)</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-striped table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="sortable" data-type="text">Empresa<span class="sort-ind text-muted"></span></th>
+                <th class="sortable text-center" data-type="text">Fianza<span class="sort-ind text-muted"></span></th>
+                <th class="sortable text-end" data-type="number">Monto<span class="sort-ind text-muted"></span></th>
+              </tr>
+            </thead>
+            <tbody id="rows">
+              {% for row in data.rows %}
+                <tr>
+                  <td>{{ row.Empresa }}</td>
+                  <td class="text-center text-nowrap" data-sort="{{ row.fianza_orden }}">{{ row.Fianza }}</td>
+                  <td class="text-end text-nowrap" data-sort="{{ row.Monto if row.Monto is not none else -1 }}">{{ row.monto_texto }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <p class="text-muted">Sin resultados.</p>
+  {% endif %}
+
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/sortTable.js') }}"></script>
+{% endblock %}
