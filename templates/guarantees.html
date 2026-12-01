@@ -78,6 +78,7 @@
                 <th class="sortable" data-type="text">Empresa<span class="sort-ind text-muted"></span></th>
                 <th class="sortable text-center" data-type="text">Fianza<span class="sort-ind text-muted"></span></th>
                 <th class="sortable text-end" data-type="number">Monto<span class="sort-ind text-muted"></span></th>
+                <th class="sortable text-end" data-type="number">En cartera<span class="sort-ind text-muted"></span></th>
               </tr>
             </thead>
             <tbody id="rows">
@@ -91,6 +92,7 @@
                   <td>{{ row.Empresa }}</td>
                   <td class="text-center text-nowrap" data-sort="{{ row.fianza_orden }}">{{ row.Fianza }}</td>
                   <td class="text-end text-nowrap" data-sort="{{ row.Monto if row.Monto is not none else '' }}">{{ row.monto_texto }}</td>
+                  <td class="text-end text-nowrap" data-sort="{{ row.Cartera if row.Cartera is not none else '' }}">{{ row.cartera_texto }}</td>
                 </tr>
               {% endfor %}
             </tbody>
@@ -98,6 +100,21 @@
         </div>
       </div>
     </div>
+    {% if data.without_file %}
+      <div class="mt-3">
+        <button class="btn btn-link btn-sm p-0 text-decoration-none" type="button"
+                data-bs-toggle="collapse" data-bs-target="#sin-legajo" aria-expanded="false" aria-controls="sin-legajo">
+          <i class="bi bi-info-circle me-1"></i>{{ data.without_file|length }} clientes con cheques en cartera sin legajo
+        </button>
+        <div class="collapse" id="sin-legajo">
+          <ul class="list-unstyled small text-muted mt-2 mb-0">
+            {% for client in data.without_file %}
+              <li>{{ client.Cliente }} — {{ client.cartera_texto }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    {% endif %}
   {% else %}
     <p class="text-muted">Sin resultados.</p>
   {% endif %}

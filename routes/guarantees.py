@@ -11,6 +11,10 @@ def _require_login():
     return None if session.get("user") else redirect(url_for("auth.login"))
 
 
+def _amount_text(value):
+    return format_ars(value) if value is not None else ""
+
+
 @bp.route("/fianzas")
 def index():
     guard = _require_login()
@@ -22,6 +26,9 @@ def index():
             row["monto_texto"] = format_ars(row["Monto"])
         else:
             row["monto_texto"] = "Sin monto" if row["Fianza"] else ""
+        row["cartera_texto"] = _amount_text(row["Cartera"])
+    for client in data.get("without_file", []):
+        client["cartera_texto"] = format_ars(client["total"])
     record(empresas=len(data.get("rows", [])), con_fianza=data.get("count", 0),
-           vencidas=data.get("expired", 0))
+           vencidas=data.get("expired", 0), sin_legajo=len(data.get("without_file", [])))
     return render_template("guarantees.html", data=data)

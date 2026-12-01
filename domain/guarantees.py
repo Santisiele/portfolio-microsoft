@@ -1,10 +1,15 @@
 from datetime import date
+from decimal import Decimal
 
 from domain.balances import parse_amount
+from domain.names import normalize_name
 
 COMPANY_COLUMN = "Empresa"
 GUARANTEE_COLUMN = "Fianza"
 AMOUNT_COLUMN = "Monto"
+PORTFOLIO_COLUMN = "Cartera"
+CLIENT_COLUMN = "Cliente"
+PORTFOLIO_AMOUNT_COLUMN = "Importe"
 ORDER_KEY = "fianza_orden"
 EXPIRED_KEY = "vencida"
 COMPANY_INDEX = 0
@@ -72,3 +77,34 @@ def guarantees_count(rows):
 
 def expired_count(rows):
     return sum(1 for row in rows if row[EXPIRED_KEY])
+
+
+def _amount(value):
+    if isinstance(value, (int, float, Decimal)):
+        return float(value)
+    return parse_amount(value) or 0.0
+
+
+def portfolio_by_client(rows):
+    totals = {}
+    for row in rows:
+        name = _text(row.get(CLIENT_COLUMN))
+        key = normalize_name(name)
+        if not key:
+            continue
+        client = totals.setdefault(key, {CLIENT_COLUMN: name, "total": 0.0})
+        client["total"] += _amount(row.get(PORTFOLIO_AMOUNT_COLUMN))
+    return totals
+
+
+def put_portfolio_amounts(rows, totals):
+    for row in rows:
+        client = totals.get(normalize_name(row[COMPANY_COLUMN]))
+        row[PORTFOLIO_COLUMN] = client["total"] if client else None
+    return rows
+
+
+def clients_without_file(rows, totals):
+    known = {normalize_name(row[COMPANY_COLUMN]) for row in rows}
+    missing = [client for key, client in totals.items() if key not in known]
+    return sorted(missing, key=lambda client: -client["total"])
