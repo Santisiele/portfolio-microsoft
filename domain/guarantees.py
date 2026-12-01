@@ -1,9 +1,12 @@
+from datetime import date
+
 from domain.balances import parse_amount
 
 COMPANY_COLUMN = "Empresa"
 GUARANTEE_COLUMN = "Fianza"
 AMOUNT_COLUMN = "Monto"
 ORDER_KEY = "fianza_orden"
+EXPIRED_KEY = "vencida"
 COMPANY_INDEX = 0
 GUARANTEE_INDEX = 20
 AMOUNT_INDEX = 33
@@ -40,17 +43,24 @@ def guarantee_date(value):
     return f"{day}/{month}/{year}"
 
 
-def build_guarantee_rows(grid):
+def is_expired(iso, today=None):
+    return bool(iso) and iso < (today or date.today()).isoformat()
+
+
+def build_guarantee_rows(grid, today=None):
+    today = today or date.today()
     rows = []
     for line in grid[1:]:
         company = _at(line, COMPANY_INDEX)
         if not company:
             continue
         guarantee = _at(line, GUARANTEE_INDEX)
+        iso = iso_date(guarantee)
         rows.append({
             COMPANY_COLUMN: company,
             GUARANTEE_COLUMN: guarantee_date(guarantee),
-            ORDER_KEY: iso_date(guarantee),
+            ORDER_KEY: iso,
+            EXPIRED_KEY: is_expired(iso, today),
             AMOUNT_COLUMN: parse_amount(_at(line, AMOUNT_INDEX)),
         })
     return rows
@@ -58,3 +68,7 @@ def build_guarantee_rows(grid):
 
 def guarantees_count(rows):
     return sum(1 for row in rows if row[GUARANTEE_COLUMN])
+
+
+def expired_count(rows):
+    return sum(1 for row in rows if row[EXPIRED_KEY])

@@ -3,14 +3,65 @@
 {% block main_class %}container-fluid px-4 py-4{% endblock %}
 {% block content %}
 
-  <div class="d-flex flex-wrap align-items-end gap-3 mb-3">
-    <h1 class="h3 mb-0 me-auto">Fianzas</h1>
-    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('main.index') }}">← Volver</a>
+  <div class="d-flex align-items-baseline gap-3 mb-3">
+    <h1 class="h3 mb-0">Fianzas</h1>
+    <span class="text-muted small"><span id="count">{{ data.rows|length }}</span> empresas</span>
+    <a class="btn btn-outline-secondary btn-sm ms-auto" href="{{ url_for('main.index') }}">← Volver</a>
   </div>
 
   {% if data.rows %}
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <div class="filtros d-flex flex-wrap align-items-end gap-3">
+
+          <div>
+            <label class="form-label small text-muted mb-1" for="f-empresa">Empresa</label>
+            <input id="f-empresa" type="search" class="form-control form-control-sm" placeholder="Buscar empresa…" style="width: 14rem;">
+          </div>
+
+          <div>
+            <label class="form-label small text-muted mb-1" for="f-fianza">Fianza</label>
+            <select id="f-fianza" class="form-select form-select-sm" style="width: 10rem;">
+              <option value="">Todas</option>
+              <option value="1">Con fianza</option>
+              <option value="0">Sin fianza</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="form-label small text-muted mb-1 d-block">Vencimiento</label>
+            <div class="d-flex flex-wrap align-items-center gap-1">
+              <input id="f-venc-from" type="date" class="form-control form-control-sm" style="width: 9.5rem;">
+              <span class="text-muted small">-</span>
+              <input id="f-venc-to" type="date" class="form-control form-control-sm" style="width: 9.5rem;">
+              <button id="ver-vencidas" type="button" class="btn btn-outline-danger btn-sm ms-1 text-nowrap">
+                <i class="bi bi-exclamation-triangle me-1"></i>Ver vencidas ({{ data.expired }})
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="form-label small text-muted mb-1 d-block">Monto</label>
+            <div class="d-flex flex-wrap align-items-center gap-1">
+              <input id="f-monto-min" type="number" min="0" step="any" class="form-control form-control-sm" placeholder="Desde" style="width: 9.5rem;">
+              <span class="text-muted small">-</span>
+              <input id="f-monto-max" type="number" min="0" step="any" class="form-control form-control-sm" placeholder="Hasta" style="width: 9.5rem;">
+            </div>
+          </div>
+
+          <div class="ms-md-auto">
+            <button id="reset-filters" type="button" class="btn btn-outline-secondary btn-sm">
+              <i class="bi bi-arrow-counterclockwise me-1"></i>Resetear filtros
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <span class="text-muted small">Click en los encabezados para ordenar por columna</span>
     <div class="card shadow-sm">
-      <div class="card-header d-flex align-items-center gap-2">
+      <div class="card-header d-flex align-items-center gap-2 flex-wrap">
         <span class="fw-semibold">Fianzas por empresa</span>
         <span class="text-muted small">({{ data.count }} de {{ data.rows|length }} con fianza)</span>
       </div>
@@ -26,10 +77,15 @@
             </thead>
             <tbody id="rows">
               {% for row in data.rows %}
-                <tr>
+                <tr class="{% if row.vencida %}table-danger{% endif %}"
+                    data-empresa="{{ row.Empresa }}"
+                    data-fianza="{{ 1 if row.Fianza else 0 }}"
+                    data-venc="{{ row.fianza_orden }}"
+                    data-monto="{{ row.Monto if row.Monto is not none else '' }}"
+                    data-vencida="{{ 1 if row.vencida else 0 }}">
                   <td>{{ row.Empresa }}</td>
                   <td class="text-center text-nowrap" data-sort="{{ row.fianza_orden }}">{{ row.Fianza }}</td>
-                  <td class="text-end text-nowrap" data-sort="{{ row.Monto if row.Monto is not none else -1 }}">{{ row.monto_texto }}</td>
+                  <td class="text-end text-nowrap" data-sort="{{ row.Monto if row.Monto is not none else '' }}">{{ row.monto_texto }}</td>
                 </tr>
               {% endfor %}
             </tbody>
@@ -44,4 +100,5 @@
 {% endblock %}
 {% block scripts %}
   <script src="{{ url_for('static', filename='js/sortTable.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/guarantees.js') }}"></script>
 {% endblock %}

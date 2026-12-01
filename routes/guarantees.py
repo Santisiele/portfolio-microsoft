@@ -22,5 +22,6 @@ def index():
             row["monto_texto"] = format_ars(row["Monto"])
         else:
             row["monto_texto"] = "Sin monto" if row["Fianza"] else ""
-    record(empresas=len(data.get("rows", [])), con_fianza=data.get("count", 0))
+    record(empresas=len(data.get("rows", [])), con_fianza=data.get("count", 0),
+           vencidas=data.get("expired", 0))
     return render_template("guarantees.html", data=data)
