@@ -10,6 +10,7 @@ AMOUNT_COLUMN = "Monto"
 PORTFOLIO_COLUMN = "Cartera"
 CLIENT_COLUMN = "Cliente"
 PORTFOLIO_AMOUNT_COLUMN = "Importe"
+DIFFERENCE_COLUMN = "Diferencia"
 LEVEL_KEY = "nivel"
 LEVEL_OVER = "rojo"
 LEVEL_CLOSE = "amarillo"
@@ -113,11 +114,18 @@ def usage_level(amount, portfolio):
     return LEVEL_OK
 
 
+def difference(amount, portfolio):
+    if amount is None:
+        return None
+    return amount - (portfolio or 0)
+
+
 def put_portfolio_amounts(rows, totals):
     for row in rows:
         client = totals.get(normalize_name(row[COMPANY_COLUMN]))
         row[PORTFOLIO_COLUMN] = client["total"] if client else None
         row[LEVEL_KEY] = usage_level(row[AMOUNT_COLUMN], row[PORTFOLIO_COLUMN])
+        row[DIFFERENCE_COLUMN] = difference(row[AMOUNT_COLUMN], row[PORTFOLIO_COLUMN])
     return rows
 
 

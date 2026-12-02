@@ -27,6 +27,7 @@ def index():
         else:
             row["monto_texto"] = "Sin monto" if row["Fianza"] else ""
         row["cartera_texto"] = _amount_text(row["Cartera"])
+        row["diferencia_texto"] = _amount_text(row["Diferencia"])
     for client in data.get("without_file", []):
         client["cartera_texto"] = format_ars(client["total"])
     record(empresas=len(data.get("rows", [])), con_fianza=data.get("count", 0),

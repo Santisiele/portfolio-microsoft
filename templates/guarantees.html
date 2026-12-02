@@ -89,6 +89,7 @@
                 <th class="sortable text-center" data-type="text">Fianza<span class="sort-ind text-muted"></span></th>
                 <th class="sortable text-end" data-type="number">Monto<span class="sort-ind text-muted"></span></th>
                 <th class="sortable text-end" data-type="number">En cartera<span class="sort-ind text-muted"></span></th>
+                <th class="sortable text-end" data-type="number">Diferencia<span class="sort-ind text-muted"></span></th>
               </tr>
             </thead>
             <tbody id="rows">
@@ -110,6 +111,7 @@
                       {{ row.cartera_texto }}
                     {% endif %}
                   </td>
+                  <td class="text-end text-nowrap" data-sort="{{ row.Diferencia if row.Diferencia is not none else '' }}">{{ row.diferencia_texto }}</td>
                 </tr>
               {% endfor %}
             </tbody>

@@ -1,6 +1,6 @@
 from datetime import date
 
-from domain.guarantees import (build_guarantee_rows, clients_without_file, expired_count, guarantee_date,
+from domain.guarantees import (build_guarantee_rows, clients_without_file, difference, expired_count, guarantee_date,
                                guarantees_count, has_guarantee, is_expired, iso_date, portfolio_by_client,
                                put_portfolio_amounts, usage_level)
 
@@ -133,3 +133,24 @@ def test_without_amount_or_portfolio_there_is_no_colour():
 def test_the_colour_travels_with_the_row():
     rows = put_portfolio_amounts(_rows(), portfolio_by_client(PORTFOLIO))
     assert [row["nivel"] for row in rows] == ["", "", "verde", ""]
+
+
+def test_the_difference_is_the_guarantee_minus_the_portfolio():
+    assert difference(100.0, 30.0) == 70.0
+
+
+def test_the_difference_is_negative_when_the_portfolio_is_over():
+    assert difference(100.0, 130.0) == -30.0
+
+
+def test_without_portfolio_the_difference_is_the_whole_guarantee():
+    assert difference(100.0, None) == 100.0
+
+
+def test_without_amount_there_is_no_difference():
+    assert difference(None, 500.0) is None
+
+
+def test_the_difference_travels_with_the_row():
+    rows = put_portfolio_amounts(_rows(), portfolio_by_client(PORTFOLIO))
+    assert [row["Diferencia"] for row in rows] == [None, None, 49998500.0, 300000000.0]
