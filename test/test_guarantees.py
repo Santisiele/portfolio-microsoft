@@ -1,7 +1,8 @@
 from datetime import date
 
-from domain.guarantees import (build_guarantee_rows, expired_count, guarantee_date, guarantees_count,
-                               has_guarantee, is_expired, iso_date)
+from domain.guarantees import (build_guarantee_rows, clients_without_file, expired_count, guarantee_date,
+                               guarantees_count, has_guarantee, is_expired, iso_date, portfolio_by_client,
+                               put_portfolio_amounts, usage_level)
 
 HEADER = ["EMPRESA"] + [""] * 19 + ["FIANZA"] + [""] * 12 + ["MONTO FIANZA"]
 TODAY = date(2026, 12, 1)
@@ -77,3 +78,58 @@ def test_only_a_filled_cell_counts_as_a_guarantee():
 def test_a_value_that_is_not_a_date_is_kept_as_it_comes():
     assert guarantee_date("a confirmar") == "a confirmar"
     assert iso_date("a confirmar") == ""
+
+
+PORTFOLIO = [
+    {"Cliente": "CRESCINI FOOD S.R.L.", "Importe": 1000.0},
+    {"Cliente": "Crescini Food SRL", "Importe": 500.0},
+    {"Cliente": "REYLAT SOCIEDAD ANONIMA", "Importe": 2000.0},
+    {"Cliente": "", "Importe": 900.0},
+]
+
+
+def test_adds_up_the_portfolio_of_each_client():
+    totals = portfolio_by_client(PORTFOLIO)
+    assert totals["CRESCINI FOOD SRL"]["total"] == 1500.0
+    assert totals["REYLAT SA"]["total"] == 2000.0
+
+
+def test_ignores_the_checks_without_client():
+    assert "" not in portfolio_by_client(PORTFOLIO)
+
+
+def test_puts_the_portfolio_next_to_the_guarantee():
+    rows = put_portfolio_amounts(_rows(), portfolio_by_client(PORTFOLIO))
+    assert [row["Cartera"] for row in rows] == [None, None, 1500.0, None]
+
+
+def test_lists_the_clients_with_checks_and_no_file():
+    totals = portfolio_by_client(PORTFOLIO)
+    missing = clients_without_file(_rows(), totals)
+    assert [client["Cliente"] for client in missing] == ["REYLAT SOCIEDAD ANONIMA"]
+    assert missing[0]["total"] == 2000.0
+
+
+def test_the_portfolio_over_the_guarantee_is_red():
+    assert usage_level(100.0, 101.0) == "rojo"
+
+
+def test_the_portfolio_near_the_guarantee_is_yellow():
+    assert usage_level(100.0, 80.0) == "amarillo"
+    assert usage_level(100.0, 100.0) == "amarillo"
+
+
+def test_the_portfolio_far_from_the_guarantee_is_green():
+    assert usage_level(100.0, 79.99) == "verde"
+    assert usage_level(100.0, 0.0) == "verde"
+
+
+def test_without_amount_or_portfolio_there_is_no_colour():
+    assert usage_level(None, 500.0) == ""
+    assert usage_level(0.0, 500.0) == ""
+    assert usage_level(100.0, None) == ""
+
+
+def test_the_colour_travels_with_the_row():
+    rows = put_portfolio_amounts(_rows(), portfolio_by_client(PORTFOLIO))
+    assert [row["nivel"] for row in rows] == ["", "", "verde", ""]

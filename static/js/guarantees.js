@@ -5,6 +5,7 @@
   const els = {
     empresa: document.getElementById("f-empresa"),
     fianza: document.getElementById("f-fianza"),
+    nivel: document.getElementById("f-nivel"),
     vencFrom: document.getElementById("f-venc-from"),
     vencTo: document.getElementById("f-venc-to"),
     montoMin: document.getElementById("f-monto-min"),
@@ -36,6 +37,7 @@
   function apply() {
     const empresaQ = normalize(els.empresa.value);
     const fianzaQ = els.fianza.value;
+    const nivelQ = els.nivel.value;
     const vencFrom = els.vencFrom.value;
     const vencTo = els.vencTo.value;
     const montoMin = number(els.montoMin);
@@ -47,12 +49,13 @@
       const monto = tr.dataset.monto === "" ? null : parseFloat(tr.dataset.monto);
       const okEmpresa = !empresaQ || tr.dataset.empresaNorm.indexOf(empresaQ) !== -1;
       const okFianza = !fianzaQ || tr.dataset.fianza === fianzaQ;
+      const okNivel = !nivelQ || tr.dataset.nivel === nivelQ;
       const okVencidas = !soloVencidas || tr.dataset.vencida === "1";
       const okVencFrom = !vencFrom || (venc && venc >= vencFrom);
       const okVencTo = !vencTo || (venc && venc <= vencTo);
       const okMontoMin = montoMin === null || (monto !== null && monto >= montoMin);
       const okMontoMax = montoMax === null || (monto !== null && monto <= montoMax);
-      const show = okEmpresa && okFianza && okVencidas && okVencFrom && okVencTo && okMontoMin && okMontoMax;
+      const show = okEmpresa && okFianza && okNivel && okVencidas && okVencFrom && okVencTo && okMontoMin && okMontoMax;
       tr.style.display = show ? "" : "none";
       if (show) visibles += 1;
     });
@@ -77,6 +80,7 @@
   function resetFilters() {
     els.empresa.value = "";
     els.fianza.value = "";
+    els.nivel.value = "";
     els.vencFrom.value = "";
     els.vencTo.value = "";
     els.montoMin.value = "";
@@ -88,6 +92,7 @@
 
   els.empresa.addEventListener("input", apply);
   els.fianza.addEventListener("change", apply);
+  els.nivel.addEventListener("change", apply);
   [els.vencFrom, els.vencTo, els.montoMin, els.montoMax].forEach(function (el) {
     el.addEventListener("change", apply);
     el.addEventListener("input", apply);

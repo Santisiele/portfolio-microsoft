@@ -46,6 +46,16 @@
           </div>
 
           <div>
+            <label class="form-label small text-muted mb-1" for="f-nivel">Cartera vs. fianza</label>
+            <select id="f-nivel" class="form-select form-select-sm" style="width: 13rem;">
+              <option value="">Todas</option>
+              <option value="rojo">Excedida</option>
+              <option value="amarillo">Entre 80% y 100%</option>
+              <option value="verde">Hasta el 80%</option>
+            </select>
+          </div>
+
+          <div>
             <label class="form-label small text-muted mb-1 d-block">Monto</label>
             <div class="d-flex flex-wrap align-items-center gap-1">
               <input id="f-monto-min" type="number" min="0" step="any" class="form-control form-control-sm" placeholder="Desde" style="width: 9.5rem;">
@@ -78,6 +88,7 @@
                 <th class="sortable" data-type="text">Empresa<span class="sort-ind text-muted"></span></th>
                 <th class="sortable text-center" data-type="text">Fianza<span class="sort-ind text-muted"></span></th>
                 <th class="sortable text-end" data-type="number">Monto<span class="sort-ind text-muted"></span></th>
+                <th class="sortable text-end" data-type="number">En cartera<span class="sort-ind text-muted"></span></th>
               </tr>
             </thead>
             <tbody id="rows">
@@ -87,10 +98,18 @@
                     data-fianza="{{ 1 if row.Fianza else 0 }}"
                     data-venc="{{ row.fianza_orden }}"
                     data-monto="{{ row.Monto if row.Monto is not none else '' }}"
-                    data-vencida="{{ 1 if row.vencida else 0 }}">
+                    data-vencida="{{ 1 if row.vencida else 0 }}"
+                    data-nivel="{{ row.nivel }}">
                   <td>{{ row.Empresa }}</td>
                   <td class="text-center text-nowrap" data-sort="{{ row.fianza_orden }}">{{ row.Fianza }}</td>
                   <td class="text-end text-nowrap" data-sort="{{ row.Monto if row.Monto is not none else '' }}">{{ row.monto_texto }}</td>
+                  <td class="text-end text-nowrap" data-sort="{{ row.Cartera if row.Cartera is not none else '' }}">
+                    {% if row.nivel %}
+                      <span class="tag nivel-{{ row.nivel }}">{{ row.cartera_texto }}</span>
+                    {% else %}
+                      {{ row.cartera_texto }}
+                    {% endif %}
+                  </td>
                 </tr>
               {% endfor %}
             </tbody>
@@ -98,6 +117,21 @@
         </div>
       </div>
     </div>
+    {% if data.without_file %}
+      <div class="mt-3">
+        <button class="btn btn-link btn-sm p-0 text-decoration-none" type="button"
+                data-bs-toggle="collapse" data-bs-target="#sin-legajo" aria-expanded="false" aria-controls="sin-legajo">
+          <i class="bi bi-info-circle me-1"></i>{{ data.without_file|length }} clientes con cheques en cartera sin legajo
+        </button>
+        <div class="collapse" id="sin-legajo">
+          <ul class="list-unstyled small text-muted mt-2 mb-0">
+            {% for client in data.without_file %}
+              <li>{{ client.Cliente }} — {{ client.cartera_texto }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    {% endif %}
   {% else %}
     <p class="text-muted">Sin resultados.</p>
   {% endif %}
