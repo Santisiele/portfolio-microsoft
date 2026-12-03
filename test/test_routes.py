@@ -519,14 +519,14 @@ def test_portfolio_loads_the_chart_library(client, monkeypatch):
 def _guarantees():
     return {
         "rows": [
-            {"Empresa": "Andes Energy SA", "Fianza": "17/11/2030", "fianza_orden": "2030-11-17",
-             "vencida": False, "Monto": None, "Cartera": 12000000.0, "nivel": ""},
-            {"Empresa": "Crescini Food SRL", "Fianza": "03/01/2031", "fianza_orden": "2031-01-03",
-             "vencida": False, "Monto": 50000000.0, "Cartera": None, "nivel": ""},
-            {"Empresa": "EL ARRAYAN SA", "Fianza": "03/08/2026", "fianza_orden": "2026-08-03",
-             "vencida": True, "Monto": 300000000.0, "Cartera": 310000000.0, "nivel": "rojo"},
-            {"Empresa": "BRONX BOXING SAS", "Fianza": "", "fianza_orden": "",
-             "vencida": False, "Monto": None, "Cartera": None, "nivel": ""},
+            {"Empresa": "Andes Energy SA", "Fianza": "17/11/2030", "tiene_fianza": True, "fianza_orden": "2030-11-17",
+             "vencida": False, "Monto": None, "Cartera": 12000000.0, "nivel": "", "Diferencia": None},
+            {"Empresa": "Crescini Food SRL", "Fianza": "03/01/2031", "tiene_fianza": True, "fianza_orden": "2031-01-03",
+             "vencida": False, "Monto": 50000000.0, "Cartera": None, "nivel": "", "Diferencia": 50000000.0},
+            {"Empresa": "EL ARRAYAN SA", "Fianza": "03/08/2026", "tiene_fianza": True, "fianza_orden": "2026-08-03",
+             "vencida": True, "Monto": 300000000.0, "Cartera": 310000000.0, "nivel": "rojo", "Diferencia": -10000000.0},
+            {"Empresa": "BRONX BOXING SAS", "Fianza": "Sin fianza", "tiene_fianza": False, "fianza_orden": "",
+             "vencida": False, "Monto": None, "Cartera": 400000.0, "nivel": "rojo", "Diferencia": None},
         ],
         "count": 3,
         "expired": 1,
@@ -570,7 +570,7 @@ def test_guarantees_has_the_filters_and_the_reset_button(client, monkeypatch):
     monkeypatch.setattr(rg, "build_guarantees", _guarantees)
     _login(client)
     html = client.get("/fianzas").get_data(as_text=True)
-    for control in ("f-empresa", "f-fianza", "f-venc-from", "f-venc-to",
+    for control in ("f-empresa", "f-venc-from", "f-venc-to",
                     "f-monto-min", "f-monto-max", "reset-filters"):
         assert 'id="' + control + '"' in html
     assert "guarantees.js" in html
@@ -593,6 +593,16 @@ def test_guarantees_button_counts_the_ones_with_guarantee(client, monkeypatch):
     assert 'id="ver-con-fianza"' in html
 
 
+def test_guarantees_button_counts_the_ones_without_guarantee(client, monkeypatch):
+    import routes.guarantees as rg
+    monkeypatch.setattr(rg, "build_guarantees", _guarantees)
+    _login(client)
+    html = client.get("/fianzas").get_data(as_text=True)
+    assert "Ver sin fianza (1)" in html
+    assert 'id="ver-sin-fianza"' in html
+    assert 'id="f-fianza"' not in html
+
+
 def test_guarantees_shows_what_each_client_has_in_the_portfolio(client, monkeypatch):
     import routes.guarantees as rg
     monkeypatch.setattr(rg, "build_guarantees", _guarantees)
@@ -602,14 +612,33 @@ def test_guarantees_shows_what_each_client_has_in_the_portfolio(client, monkeypa
     assert "$12.000.000,00" in html
 
 
+def test_guarantees_shows_the_difference_between_guarantee_and_portfolio(client, monkeypatch):
+    import routes.guarantees as rg
+    monkeypatch.setattr(rg, "build_guarantees", _guarantees)
+    _login(client)
+    html = client.get("/fianzas").get_data(as_text=True)
+    assert "Diferencia" in html
+    assert "-$10.000.000,00" in html
+    assert "$50.000.000,00" in html
+
+
 def test_guarantees_paints_the_portfolio_over_the_guarantee(client, monkeypatch):
     import routes.guarantees as rg
     monkeypatch.setattr(rg, "build_guarantees", _guarantees)
     _login(client)
     html = client.get("/fianzas").get_data(as_text=True)
-    assert 'class="tag nivel-rojo"' in html
-    assert 'data-nivel="rojo"' in html
+    assert html.count('class="tag nivel-rojo"') == 3
+    assert html.count('data-nivel="rojo"') == 2
     assert "nivel-verde" not in html
+
+
+def test_guarantees_says_sin_fianza_and_counts_it_as_over(client, monkeypatch):
+    import routes.guarantees as rg
+    monkeypatch.setattr(rg, "build_guarantees", _guarantees)
+    _login(client)
+    html = client.get("/fianzas").get_data(as_text=True)
+    assert '<span class="tag nivel-rojo">Sin fianza</span>' in html
+    assert 'data-fianza="0"' in html
 
 
 def test_guarantees_has_the_level_filter(client, monkeypatch):
@@ -636,7 +665,7 @@ def test_guarantees_table_is_sortable(client, monkeypatch):
     monkeypatch.setattr(rg, "build_guarantees", _guarantees)
     _login(client)
     html = client.get("/fianzas").get_data(as_text=True)
-    assert html.count("sortable") == 4
+    assert html.count("sortable") == 5
     assert 'data-sort="2030-11-17"' in html
     assert "sortTable.js" in html
 

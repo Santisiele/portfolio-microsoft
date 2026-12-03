@@ -22,13 +22,11 @@
           <div>
             <label class="form-label small text-muted mb-1 d-block">Fianza</label>
             <div class="d-flex flex-wrap align-items-center gap-1">
-              <select id="f-fianza" class="form-select form-select-sm" style="width: 10rem;">
-                <option value="">Todas</option>
-                <option value="1">Con fianza</option>
-                <option value="0">Sin fianza</option>
-              </select>
-              <button id="ver-con-fianza" type="button" class="btn btn-outline-primary btn-sm ms-1 text-nowrap">
+              <button id="ver-con-fianza" type="button" class="btn btn-outline-primary btn-sm text-nowrap">
                 <i class="bi bi-shield-check me-1"></i>Ver con fianza ({{ data.count }})
+              </button>
+              <button id="ver-sin-fianza" type="button" class="btn btn-outline-primary btn-sm text-nowrap">
+                <i class="bi bi-shield-slash me-1"></i>Ver sin fianza ({{ data.rows|length - data.count }})
               </button>
             </div>
           </div>
@@ -89,27 +87,35 @@
                 <th class="sortable text-center" data-type="text">Fianza<span class="sort-ind text-muted"></span></th>
                 <th class="sortable text-end" data-type="number">Monto<span class="sort-ind text-muted"></span></th>
                 <th class="sortable text-end" data-type="number">En cartera<span class="sort-ind text-muted"></span></th>
+                <th class="sortable text-end" data-type="number">Diferencia<span class="sort-ind text-muted"></span></th>
               </tr>
             </thead>
             <tbody id="rows">
               {% for row in data.rows %}
                 <tr class="{% if row.vencida %}table-danger{% endif %}"
                     data-empresa="{{ row.Empresa }}"
-                    data-fianza="{{ 1 if row.Fianza else 0 }}"
+                    data-fianza="{{ 1 if row.tiene_fianza else 0 }}"
                     data-venc="{{ row.fianza_orden }}"
                     data-monto="{{ row.Monto if row.Monto is not none else '' }}"
                     data-vencida="{{ 1 if row.vencida else 0 }}"
                     data-nivel="{{ row.nivel }}">
                   <td>{{ row.Empresa }}</td>
-                  <td class="text-center text-nowrap" data-sort="{{ row.fianza_orden }}">{{ row.Fianza }}</td>
+                  <td class="text-center text-nowrap" data-sort="{{ row.fianza_orden }}">
+                    {% if row.tiene_fianza %}
+                      {{ row.Fianza }}
+                    {% else %}
+                      <span class="tag nivel-rojo">{{ row.Fianza }}</span>
+                    {% endif %}
+                  </td>
                   <td class="text-end text-nowrap" data-sort="{{ row.Monto if row.Monto is not none else '' }}">{{ row.monto_texto }}</td>
                   <td class="text-end text-nowrap" data-sort="{{ row.Cartera if row.Cartera is not none else '' }}">
-                    {% if row.nivel %}
+                    {% if row.nivel and row.cartera_texto %}
                       <span class="tag nivel-{{ row.nivel }}">{{ row.cartera_texto }}</span>
                     {% else %}
                       {{ row.cartera_texto }}
                     {% endif %}
                   </td>
+                  <td class="text-end text-nowrap" data-sort="{{ row.Diferencia if row.Diferencia is not none else '' }}">{{ row.diferencia_texto }}</td>
                 </tr>
               {% endfor %}
             </tbody>

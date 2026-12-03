@@ -1,6 +1,6 @@
 from datetime import date
 
-from domain.guarantees import (build_guarantee_rows, clients_without_file, expired_count, guarantee_date,
+from domain.guarantees import (build_guarantee_rows, clients_without_file, company_names, difference, expired_count, guarantee_date,
                                guarantees_count, has_guarantee, is_expired, iso_date, portfolio_by_client,
                                put_portfolio_amounts, usage_level)
 
@@ -8,8 +8,8 @@ HEADER = ["EMPRESA"] + [""] * 19 + ["FIANZA"] + [""] * 12 + ["MONTO FIANZA"]
 TODAY = date(2026, 12, 1)
 
 
-def _line(company, guarantee, amount):
-    return [company] + [""] * 19 + [guarantee] + [""] * 12 + [amount]
+def _line(company, guarantee, amount, kind="S.R.L."):
+    return [company, kind] + [""] * 18 + [guarantee] + [""] * 12 + [amount]
 
 
 GRID = [
@@ -19,6 +19,7 @@ GRID = [
     _line("Crescini Food SRL", "3/1/2031", "$50,000,000.00"),
     _line("EL ARRAYAN SA", "3/8/26", "$300,000,000.00"),
     _line("", "5/2/2031", "$20,000,000.00"),
+    _line("CARFI JORGE LUIS", "", "", "Unipersonal"),
 ]
 
 
@@ -33,7 +34,17 @@ def test_keeps_one_row_per_company():
 
 
 def test_shows_the_guarantee_date():
-    assert [row["Fianza"] for row in _rows()] == ["17/11/2030", "", "03/01/2031", "03/08/2026"]
+    assert [row["Fianza"] for row in _rows()] == ["17/11/2030", "Sin fianza", "03/01/2031", "03/08/2026"]
+
+
+def test_says_sin_fianza_when_the_cell_is_empty():
+    row = _rows()[1]
+    assert row["Fianza"] == "Sin fianza"
+    assert row["tiene_fianza"] is False
+
+
+def test_leaves_out_the_sole_traders():
+    assert all(row["Empresa"] != "CARFI JORGE LUIS" for row in _rows())
 
 
 def test_sorts_the_guarantee_date_by_year():
@@ -105,31 +116,66 @@ def test_puts_the_portfolio_next_to_the_guarantee():
 
 def test_lists_the_clients_with_checks_and_no_file():
     totals = portfolio_by_client(PORTFOLIO)
-    missing = clients_without_file(_rows(), totals)
+    missing = clients_without_file(company_names(GRID), totals)
     assert [client["Cliente"] for client in missing] == ["REYLAT SOCIEDAD ANONIMA"]
     assert missing[0]["total"] == 2000.0
 
 
+def test_the_sole_traders_are_not_clients_without_file():
+    totals = portfolio_by_client([{"Cliente": "CARFI JORGE LUIS", "Importe": 100.0}])
+    assert clients_without_file(company_names(GRID), totals) == []
+
+
+def test_company_names_keeps_every_company_of_the_sheet():
+    assert "CARFI JORGE LUIS" in company_names(GRID)
+
+
 def test_the_portfolio_over_the_guarantee_is_red():
-    assert usage_level(100.0, 101.0) == "rojo"
+    assert usage_level(True, 100.0, 101.0) == "rojo"
 
 
 def test_the_portfolio_near_the_guarantee_is_yellow():
-    assert usage_level(100.0, 80.0) == "amarillo"
-    assert usage_level(100.0, 100.0) == "amarillo"
+    assert usage_level(True, 100.0, 80.0) == "amarillo"
+    assert usage_level(True, 100.0, 100.0) == "amarillo"
 
 
 def test_the_portfolio_far_from_the_guarantee_is_green():
-    assert usage_level(100.0, 79.99) == "verde"
-    assert usage_level(100.0, 0.0) == "verde"
+    assert usage_level(True, 100.0, 79.99) == "verde"
+    assert usage_level(True, 100.0, 0.0) == "verde"
 
 
 def test_without_amount_or_portfolio_there_is_no_colour():
-    assert usage_level(None, 500.0) == ""
-    assert usage_level(0.0, 500.0) == ""
-    assert usage_level(100.0, None) == ""
+    assert usage_level(True, None, 500.0) == ""
+    assert usage_level(True, 0.0, 500.0) == ""
+    assert usage_level(True, 100.0, None) == ""
+
+
+def test_a_company_without_guarantee_counts_as_over():
+    assert usage_level(False, None, None) == "rojo"
+    assert usage_level(False, None, 500.0) == "rojo"
 
 
 def test_the_colour_travels_with_the_row():
     rows = put_portfolio_amounts(_rows(), portfolio_by_client(PORTFOLIO))
-    assert [row["nivel"] for row in rows] == ["", "", "verde", ""]
+    assert [row["nivel"] for row in rows] == ["", "rojo", "verde", ""]
+
+
+def test_the_difference_is_the_guarantee_minus_the_portfolio():
+    assert difference(100.0, 30.0) == 70.0
+
+
+def test_the_difference_is_negative_when_the_portfolio_is_over():
+    assert difference(100.0, 130.0) == -30.0
+
+
+def test_without_portfolio_the_difference_is_the_whole_guarantee():
+    assert difference(100.0, None) == 100.0
+
+
+def test_without_amount_there_is_no_difference():
+    assert difference(None, 500.0) is None
+
+
+def test_the_difference_travels_with_the_row():
+    rows = put_portfolio_amounts(_rows(), portfolio_by_client(PORTFOLIO))
+    assert [row["Diferencia"] for row in rows] == [None, None, 49998500.0, 300000000.0]
