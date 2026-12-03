@@ -4,7 +4,6 @@
 
   const els = {
     empresa: document.getElementById("f-empresa"),
-    fianza: document.getElementById("f-fianza"),
     nivel: document.getElementById("f-nivel"),
     vencFrom: document.getElementById("f-venc-from"),
     vencTo: document.getElementById("f-venc-to"),
@@ -12,11 +11,13 @@
     montoMax: document.getElementById("f-monto-max"),
     vencidas: document.getElementById("ver-vencidas"),
     conFianza: document.getElementById("ver-con-fianza"),
+    sinFianza: document.getElementById("ver-sin-fianza"),
     reset: document.getElementById("reset-filters"),
     count: document.getElementById("count"),
   };
   const rows = Array.from(tbody.querySelectorAll("tr"));
   let soloVencidas = false;
+  let fianzaFiltro = "";
 
   function normalize(texto) {
     return (texto || "")
@@ -36,7 +37,7 @@
 
   function apply() {
     const empresaQ = normalize(els.empresa.value);
-    const fianzaQ = els.fianza.value;
+    const fianzaQ = fianzaFiltro;
     const nivelQ = els.nivel.value;
     const vencFrom = els.vencFrom.value;
     const vencTo = els.vencTo.value;
@@ -64,11 +65,15 @@
     paintConFianza();
   }
 
+  function paintBoton(boton, activo) {
+    boton.classList.toggle("btn-primary", activo);
+    boton.classList.toggle("btn-outline-primary", !activo);
+    boton.setAttribute("aria-pressed", activo ? "true" : "false");
+  }
+
   function paintConFianza() {
-    const activo = els.fianza.value === "1";
-    els.conFianza.classList.toggle("btn-primary", activo);
-    els.conFianza.classList.toggle("btn-outline-primary", !activo);
-    els.conFianza.setAttribute("aria-pressed", activo ? "true" : "false");
+    paintBoton(els.conFianza, fianzaFiltro === "1");
+    paintBoton(els.sinFianza, fianzaFiltro === "0");
   }
 
   function paintVencidas() {
@@ -79,7 +84,7 @@
 
   function resetFilters() {
     els.empresa.value = "";
-    els.fianza.value = "";
+    fianzaFiltro = "";
     els.nivel.value = "";
     els.vencFrom.value = "";
     els.vencTo.value = "";
@@ -91,14 +96,17 @@
   }
 
   els.empresa.addEventListener("input", apply);
-  els.fianza.addEventListener("change", apply);
   els.nivel.addEventListener("change", apply);
   [els.vencFrom, els.vencTo, els.montoMin, els.montoMax].forEach(function (el) {
     el.addEventListener("change", apply);
     el.addEventListener("input", apply);
   });
   els.conFianza.addEventListener("click", function () {
-    els.fianza.value = els.fianza.value === "1" ? "" : "1";
+    fianzaFiltro = fianzaFiltro === "1" ? "" : "1";
+    apply();
+  });
+  els.sinFianza.addEventListener("click", function () {
+    fianzaFiltro = fianzaFiltro === "0" ? "" : "0";
     apply();
   });
   els.vencidas.addEventListener("click", function () {

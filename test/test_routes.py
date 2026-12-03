@@ -570,7 +570,7 @@ def test_guarantees_has_the_filters_and_the_reset_button(client, monkeypatch):
     monkeypatch.setattr(rg, "build_guarantees", _guarantees)
     _login(client)
     html = client.get("/fianzas").get_data(as_text=True)
-    for control in ("f-empresa", "f-fianza", "f-venc-from", "f-venc-to",
+    for control in ("f-empresa", "f-venc-from", "f-venc-to",
                     "f-monto-min", "f-monto-max", "reset-filters"):
         assert 'id="' + control + '"' in html
     assert "guarantees.js" in html
@@ -591,6 +591,16 @@ def test_guarantees_button_counts_the_ones_with_guarantee(client, monkeypatch):
     html = client.get("/fianzas").get_data(as_text=True)
     assert "Ver con fianza (3)" in html
     assert 'id="ver-con-fianza"' in html
+
+
+def test_guarantees_button_counts_the_ones_without_guarantee(client, monkeypatch):
+    import routes.guarantees as rg
+    monkeypatch.setattr(rg, "build_guarantees", _guarantees)
+    _login(client)
+    html = client.get("/fianzas").get_data(as_text=True)
+    assert "Ver sin fianza (1)" in html
+    assert 'id="ver-sin-fianza"' in html
+    assert 'id="f-fianza"' not in html
 
 
 def test_guarantees_shows_what_each_client_has_in_the_portfolio(client, monkeypatch):
