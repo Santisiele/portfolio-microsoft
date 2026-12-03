@@ -96,16 +96,22 @@
               {% for row in data.rows %}
                 <tr class="{% if row.vencida %}table-danger{% endif %}"
                     data-empresa="{{ row.Empresa }}"
-                    data-fianza="{{ 1 if row.Fianza else 0 }}"
+                    data-fianza="{{ 1 if row.tiene_fianza else 0 }}"
                     data-venc="{{ row.fianza_orden }}"
                     data-monto="{{ row.Monto if row.Monto is not none else '' }}"
                     data-vencida="{{ 1 if row.vencida else 0 }}"
                     data-nivel="{{ row.nivel }}">
                   <td>{{ row.Empresa }}</td>
-                  <td class="text-center text-nowrap" data-sort="{{ row.fianza_orden }}">{{ row.Fianza }}</td>
+                  <td class="text-center text-nowrap" data-sort="{{ row.fianza_orden }}">
+                    {% if row.tiene_fianza %}
+                      {{ row.Fianza }}
+                    {% else %}
+                      <span class="tag nivel-rojo">{{ row.Fianza }}</span>
+                    {% endif %}
+                  </td>
                   <td class="text-end text-nowrap" data-sort="{{ row.Monto if row.Monto is not none else '' }}">{{ row.monto_texto }}</td>
                   <td class="text-end text-nowrap" data-sort="{{ row.Cartera if row.Cartera is not none else '' }}">
-                    {% if row.nivel %}
+                    {% if row.nivel and row.cartera_texto %}
                       <span class="tag nivel-{{ row.nivel }}">{{ row.cartera_texto }}</span>
                     {% else %}
                       {{ row.cartera_texto }}

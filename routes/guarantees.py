@@ -25,7 +25,7 @@ def index():
         if row["Monto"] is not None:
             row["monto_texto"] = format_ars(row["Monto"])
         else:
-            row["monto_texto"] = "Sin monto" if row["Fianza"] else ""
+            row["monto_texto"] = "Sin monto" if row["tiene_fianza"] else ""
         row["cartera_texto"] = _amount_text(row["Cartera"])
         row["diferencia_texto"] = _amount_text(row["Diferencia"])
     for client in data.get("without_file", []):

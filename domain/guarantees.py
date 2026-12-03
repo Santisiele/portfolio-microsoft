@@ -19,9 +19,13 @@ CLOSE_RATIO = 0.8
 ORDER_KEY = "fianza_orden"
 EXPIRED_KEY = "vencida"
 COMPANY_INDEX = 0
+KIND_INDEX = 1
 GUARANTEE_INDEX = 20
 AMOUNT_INDEX = 33
 CENTURY = "20"
+SKIPPED_KIND = "UNIPERSONAL"
+NO_GUARANTEE_LABEL = "Sin fianza"
+HAS_GUARANTEE_KEY = "tiene_fianza"
 
 
 def _text(value):
@@ -54,6 +58,10 @@ def guarantee_date(value):
     return f"{day}/{month}/{year}"
 
 
+def is_skipped_kind(value):
+    return _text(value).upper() == SKIPPED_KIND
+
+
 def is_expired(iso, today=None):
     return bool(iso) and iso < (today or date.today()).isoformat()
 
@@ -63,13 +71,14 @@ def build_guarantee_rows(grid, today=None):
     rows = []
     for line in grid[1:]:
         company = _at(line, COMPANY_INDEX)
-        if not company:
+        if not company or is_skipped_kind(_at(line, KIND_INDEX)):
             continue
         guarantee = _at(line, GUARANTEE_INDEX)
         iso = iso_date(guarantee)
         rows.append({
             COMPANY_COLUMN: company,
-            GUARANTEE_COLUMN: guarantee_date(guarantee),
+            GUARANTEE_COLUMN: guarantee_date(guarantee) or NO_GUARANTEE_LABEL,
+            HAS_GUARANTEE_KEY: has_guarantee(guarantee),
             ORDER_KEY: iso,
             EXPIRED_KEY: is_expired(iso, today),
             AMOUNT_COLUMN: parse_amount(_at(line, AMOUNT_INDEX)),
@@ -77,8 +86,13 @@ def build_guarantee_rows(grid, today=None):
     return rows
 
 
+def company_names(grid):
+    names = [_at(line, COMPANY_INDEX) for line in grid[1:]]
+    return [name for name in names if name]
+
+
 def guarantees_count(rows):
-    return sum(1 for row in rows if row[GUARANTEE_COLUMN])
+    return sum(1 for row in rows if row[HAS_GUARANTEE_KEY])
 
 
 def expired_count(rows):
@@ -103,7 +117,9 @@ def portfolio_by_client(rows):
     return totals
 
 
-def usage_level(amount, portfolio):
+def usage_level(has_file_guarantee, amount, portfolio):
+    if not has_file_guarantee:
+        return LEVEL_OVER
     if not amount or portfolio is None:
         return ""
     ratio = portfolio / amount
@@ -124,12 +140,12 @@ def put_portfolio_amounts(rows, totals):
     for row in rows:
         client = totals.get(normalize_name(row[COMPANY_COLUMN]))
         row[PORTFOLIO_COLUMN] = client["total"] if client else None
-        row[LEVEL_KEY] = usage_level(row[AMOUNT_COLUMN], row[PORTFOLIO_COLUMN])
+        row[LEVEL_KEY] = usage_level(row[HAS_GUARANTEE_KEY], row[AMOUNT_COLUMN], row[PORTFOLIO_COLUMN])
         row[DIFFERENCE_COLUMN] = difference(row[AMOUNT_COLUMN], row[PORTFOLIO_COLUMN])
     return rows
 
 
-def clients_without_file(rows, totals):
-    known = {normalize_name(row[COMPANY_COLUMN]) for row in rows}
+def clients_without_file(names, totals):
+    known = {normalize_name(name) for name in names}
     missing = [client for key, client in totals.items() if key not in known]
     return sorted(missing, key=lambda client: -client["total"])
